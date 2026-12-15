@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Proposed Photo Album modernization tasks; execution requires separate owner approval.",
+  "tasks": [
+    {
+      "type": "security",
+      "id": "001-security-dependency-audit",
+      "description": "Assess and remediate applicable Maven dependency vulnerabilities. Addresses assessment issues: CVE-2022-1471: SnakeYaml Constructor Deserialization Remote Code Execution and other dependency CVEs listed in the security assessment.",
+      "reason": "The assessment reports dependency advisories; current affected versions and applicability must be verified before remediation.",
+      "requirements": "After owner approval, resolve and audit direct and transitive Maven dependencies with an ecosystem-appropriate advisory source. Record package, version, advisory, severity, applicability and scan coverage; do not treat unsupported or incomplete checks as clean. Remediate applicable advisories using minimum compatible patched versions; record any major-version change and compatibility risk and obtain separate owner approval before expanding scope. Do not suppress advisories; document owner-approved exceptions with rationale, scope and review date. Preserve behavior and data, rerun the same audit, run mvn clean verify and record command outcomes and test counts. Verify affected behavior in an authorized nonproduction environment; use an isolated Oracle instance for Oracle-specific claims or record the gap. Do not change Azure resources or deploy.",
+      "dependencies": [],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan-cloud-2",
+    "projectName": "Photo Album",
+    "language": "java",
+    "createdAt": "2026-12-15T11:04:36Z",
+    "version": "1.0"
+  }
+}
