@@ -122,7 +122,21 @@ public class PhotoServiceImpl implements PhotoService {
             try {
                 // Read file content for database storage
                 photoData = file.getBytes();
-                
+
+                // Verify the actual file content against known image magic
+                // bytes/signatures instead of trusting only the client-supplied
+                // Content-Type header (CWE-434: Unrestricted Upload of File with
+                // Dangerous Type). The detected type must be one of the
+                // configured allowed MIME types.
+                String detectedMimeType = detectImageMimeType(photoData);
+                if (detectedMimeType == null || !allowedMimeTypes.contains(detectedMimeType)) {
+                    result.setSuccess(false);
+                    result.setErrorMessage("File content does not match a supported image type (JPEG, PNG, GIF, BMP, or WebP).");
+                    logger.warn("Upload rejected: File content signature check failed (declared Content-Type: {}, detected: {}) for {}",
+                        file.getContentType(), detectedMimeType, file.getOriginalFilename());
+                    return result;
+                }
+
                 // Read image dimensions from the header only (no full decode) and
                 // enforce a maximum pixel count to prevent decompression-bomb DoS
                 // (CWE-400). ImageIO.read() would fully decode attacker-controlled
@@ -235,6 +249,57 @@ public class PhotoServiceImpl implements PhotoService {
     public Optional<Photo> getNextPhoto(Photo currentPhoto) {
         List<Photo> newerPhotos = photoRepository.findPhotosUploadedAfter(currentPhoto.getUploadedAt());
         return newerPhotos.isEmpty() ? Optional.<Photo>empty() : Optional.of(newerPhotos.get(0));
+    }
+
+    /**
+     * Detect the actual image MIME type of file content by inspecting its
+     * magic bytes/signature, rather than trusting the client-supplied
+     * Content-Type header (CWE-434: Unrestricted Upload of File with
+     * Dangerous Type). Returns {@code null} if the content does not match
+     * any recognized image signature.
+     */
+    private String detectImageMimeType(byte[] data) {
+        if (data == null) {
+            return null;
+        }
+
+        // JPEG: FF D8 FF
+        if (data.length >= 3
+                && (data[0] & 0xFF) == 0xFF
+                && (data[1] & 0xFF) == 0xD8
+                && (data[2] & 0xFF) == 0xFF) {
+            return "image/jpeg";
+        }
+
+        // PNG: 89 50 4E 47 0D 0A 1A 0A
+        if (data.length >= 8
+                && (data[0] & 0xFF) == 0x89
+                && data[1] == 'P' && data[2] == 'N' && data[3] == 'G'
+                && (data[4] & 0xFF) == 0x0D && (data[5] & 0xFF) == 0x0A
+                && (data[6] & 0xFF) == 0x1A && (data[7] & 0xFF) == 0x0A) {
+            return "image/png";
+        }
+
+        // GIF: "GIF87a" or "GIF89a"
+        if (data.length >= 6
+                && data[0] == 'G' && data[1] == 'I' && data[2] == 'F'
+                && data[3] == '8' && (data[4] == '7' || data[4] == '9') && data[5] == 'a') {
+            return "image/gif";
+        }
+
+        // BMP: "BM"
+        if (data.length >= 2 && data[0] == 'B' && data[1] == 'M') {
+            return "image/bmp";
+        }
+
+        // WEBP: "RIFF" .... "WEBP"
+        if (data.length >= 12
+                && data[0] == 'R' && data[1] == 'I' && data[2] == 'F' && data[3] == 'F'
+                && data[8] == 'W' && data[9] == 'E' && data[10] == 'B' && data[11] == 'P') {
+            return "image/webp";
+        }
+
+        return null;
     }
 
     /**
