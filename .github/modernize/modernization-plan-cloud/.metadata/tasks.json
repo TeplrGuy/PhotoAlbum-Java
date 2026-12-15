@@ -1,24 +1,42 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Tasks template for the modernization-plan-cloud plan.",
+  "description": "Sequenced, gated tasks for the modernization-plan-cloud proposal.",
   "tasks": [
     {
-      "type": "upgrade",
-      "id": "001-upgrade-java25-springboot4",
-      "description": "Upgrade the application to supported Java and Spring versions for cloud readiness.",
-      "reason": "The completed AppCAT cloud-readiness report identifies Java 8, Spring Boot 2.7, and its managed Spring Framework version as unsupported across the assessed Azure hosting targets.",
-      "requirements": "Upgrade Java 8 and Spring Boot 2.7.18 to Java 25 and Spring Boot 4.x with its compatible Spring Framework 7.x baseline. Address the reported Java end-of-support, latest-LTS, Spring Boot end-of-support, and Spring Framework end-of-support findings. Preserve existing photo-gallery behavior, Oracle database compatibility, and documented application contracts. Do not select or deploy an Azure hosting target.",
+      "type": "setupBaseline",
+      "id": "001-baseline",
+      "description": "Record current build, tests, photo workflows, database schema, and deployment assumptions.",
+      "reason": "A verified baseline is required to distinguish existing behavior from upgrade and cloud-migration changes.",
+      "requirements": "Run the existing Maven build and tests; record baseline results and any pre-existing failures. Capture acceptance scenarios for photo upload and validation, gallery listing, photo details/navigation, deletion, and persistence. Inventory Oracle schema/configuration, container startup, and required runtime settings. Do not modify production data or provision cloud resources.",
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
       }
     },
     {
-      "type": "setupBaseline",
-      "id": "000-setupBaseline",
-      "description": "Capture current application behavior and test strategy before the framework upgrade.",
-      "reason": "A frozen baseline is needed to verify that the runtime and framework changes preserve existing behavior.",
-      "requirements": "Snapshot the project's main source directory (src/) and record test cases for the documented photo upload, gallery, detail, and deletion flows. Record a mock-based strategy for external dependencies; do not provision Azure resources.",
+      "type": "decision",
+      "id": "002-target-decisions",
+      "description": "Approve the runtime, hosting, database, and migration boundaries before implementation.",
+      "reason": "The assessments identify candidate targets but do not establish deployment requirements or validate a PostgreSQL schema.",
+      "requirements": "Verify Java and Spring version compatibility/support at execution time. Compare Azure Container Apps with App Service and document the selected target and rationale. Decide whether Oracle-to-PostgreSQL conversion is in scope. If PostgreSQL is selected, obtain reviewed Oracle and PostgreSQL DDL, resolve the three unresolved/absent/ambiguous references in the static assessment, and agree on data, availability, recovery, and cutover constraints. Keep all decisions proposals until owner approval.",
+      "dependencies": [
+        "001-baseline"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "upgrade",
+      "id": "003-java-spring-upgrade",
+      "description": "Upgrade the application runtime and Spring stack while preserving existing behavior.",
+      "reason": "The AppCAT assessment identifies Java 8, Spring Boot 2.7.18, and the managed Spring Framework 5.x line as unsupported.",
+      "requirements": "After target approval, upgrade to the approved supported Java LTS and compatible Spring Boot/Spring Framework versions. Java 25 with Spring Boot 4.x / Spring Framework 7.x is the current proposal, subject to execution-time compatibility verification. Address Jakarta namespace changes, update the Oracle JDBC driver and incompatible dependencies as required, and preserve documented application contracts. Run the baseline scenarios after each migration stage.",
+      "dependencies": [
+        "001-baseline",
+        "002-target-decisions"
+      ],
       "successCriteria": {
         "passBuild": "true",
         "passUnitTests": "true"
@@ -26,12 +44,45 @@
     },
     {
       "type": "security",
-      "id": "002-security-cve-remediation",
-      "description": "Verify and remediate dependency vulnerabilities and security findings reported for the application.",
-      "reason": "The assessment reports a Commons IO CVE and code-level security concerns that should be verified before an upgraded release is accepted.",
-      "requirements": "Scan Java dependencies for known CVEs and remediate verified findings, including the reported CVE-2024-47554 affecting Commons IO 2.11.0. Review the assessment's upload validation, upload-count limit, security logging, and obsolete Spring Security API findings; confirm applicability against source before changing behavior. Rerun the dependency scan and document any remaining findings and rationale.",
+      "id": "004-security-remediation",
+      "description": "Verify and remediate confirmed dependency and application security findings.",
+      "reason": "The assessment reports Commons IO 2.11.0 with CVE-2024-47554 and flags upload, logging, and Spring Security concerns that require source-level verification.",
+      "requirements": "Verify the resolved Commons IO dependency and update to a version that addresses CVE-2024-47554 and remains compatible with the approved Spring stack. Review upload type validation and upload-count/loop bounds, state-changing action and authentication logging, and obsolete Spring Security APIs against source behavior. Avoid logging credentials or sensitive photo content. Rerun dependency scanning and document any remaining finding with evidence and disposition.",
       "dependencies": [
-        "001-upgrade-java25-springboot4"
+        "003-java-spring-upgrade"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "migration",
+      "id": "005-postgresql-migration",
+      "description": "Convert persistence and data handling to PostgreSQL only if the target decision approves it.",
+      "reason": "The offline readiness assessment identifies Oracle-specific SQL and candidate conversion points, but no target DDL was supplied and three object references remain unresolved.",
+      "requirements": "When PostgreSQL is approved, convert the schema, native queries, Oracle-specific functions, JDBC configuration, and data types using reviewed DDL as the target contract. Build repeatable migration and reconciliation steps for photo metadata and BLOBs; validate query semantics and representative data. Rehearse migration and rollback in an isolated environment. If PostgreSQL is not approved, record the decision and retain Oracle; do not perform a partial conversion.",
+      "dependencies": [
+        "002-target-decisions",
+        "003-java-spring-upgrade",
+        "004-security-remediation"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "cloudReadiness",
+      "id": "006-cloud-deployment-readiness",
+      "description": "Prepare and validate the approved cloud runtime and database connectivity without production provisioning.",
+      "reason": "The project has local Docker operation and cloud-readiness findings, but local containerization alone does not demonstrate production readiness.",
+      "requirements": "For the approved hosting/database targets, document and test container runtime settings, externalized configuration and secret delivery, least-privilege identity/access, network connectivity, health probes, telemetry, resource sizing, backups, and recovery. Validate in an isolated non-production environment. Do not provision production resources, transfer production data, or cut over traffic.",
+      "dependencies": [
+        "002-target-decisions",
+        "003-java-spring-upgrade",
+        "004-security-remediation",
+        "005-postgresql-migration"
       ],
       "successCriteria": {
         "passBuild": "true",
@@ -40,22 +91,28 @@
     },
     {
       "type": "integrationTest",
-      "id": "002-integrationTest",
-      "description": "Build integration tests for migrated Azure services and run post-migration verification",
-      "reason": "Mock-based integration verification will check the application's externally visible behavior after the upgrade without requiring cloud resources.",
-      "requirements": "Run the frozen baseline scenarios with mocked external dependencies after the Java/Spring upgrade and verified security remediation. Verify upload validation, gallery listing, photo detail/navigation, deletion, and database-facing behavior without claiming Oracle-provider behavior from mocks.",
+      "id": "007-acceptance-and-cutover-gate",
+      "description": "Verify end-to-end behavior and require explicit approval before production change.",
+      "reason": "Build success and static assessment do not establish application, database, or live cloud readiness.",
+      "requirements": "Run the baseline upload/validation, gallery, details/navigation, deletion, and persistence workflows against the approved target stack. Verify dependency scan results, data reconciliation when applicable, performance and operational checks, backup/restore, and rollback. Record limitations and test evidence. Require owner approval before any production provisioning, data migration, or cutover.",
       "dependencies": [
-        "000-setupBaseline",
-        "001-upgrade-java25-springboot4",
-        "002-security-cve-remediation"
-      ]
+        "001-baseline",
+        "003-java-spring-upgrade",
+        "004-security-remediation",
+        "005-postgresql-migration",
+        "006-cloud-deployment-readiness"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
     }
   ],
   "metadata": {
     "planName": "modernization-plan-cloud",
     "projectName": "photo-album",
     "language": "java",
-    "createdAt": "2026-12-15T10:45:00Z",
+    "createdAt": "2026-12-15T11:24:00Z",
     "version": "1.0"
   }
 }
