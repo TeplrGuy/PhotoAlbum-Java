@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Future implementation tasks in the modernization-plan-cloud proposal. The current work remains planning-only.",
+  "tasks": [
+    {
+      "type": "setupBaseline",
+      "id": "001-baseline",
+      "description": "Record current build, tests, photo workflows, Oracle schema/data size, and workload baseline.",
+      "reason": "Baseline behavior and data characteristics are needed to guide the Java upgrade and Oracle-to-PostgreSQL migration.",
+      "requirements": "When implementation is separately authorized, run the existing Maven build and tests and record any pre-existing failures. Capture end-to-end scenarios for photo upload and validation, gallery listing, photo details/navigation, deletion, and persistence. Inventory Oracle schema/SQL, data and photo volumes, upload-size distribution, storage growth, and runtime configuration. No application or data changes are part of the current planning task.",
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "decision",
+      "id": "002-migration-design",
+      "description": "Complete the PostgreSQL migration, capacity, availability, and recovery design.",
+      "reason": "App Service and PostgreSQL are confirmed targets, while schema, workload details, and recovery objectives still need evidence before implementation sizing.",
+      "requirements": "Use Azure App Service for Linux and Azure Database for PostgreSQL Flexible Server as the future targets. Treat 200 users, 5,000 requests/day maximum, and at most 5 concurrent users as planning inputs. Obtain reviewed Oracle and PostgreSQL DDL; resolve the three unresolved/absent/ambiguous object references; map Oracle-specific SQL, data types, identifiers, transactions, and BLOB handling. Measure photo/database volume, growth, request bursts, and payload sizes. Propose a small App Service Standard baseline and small Burstable PostgreSQL test baseline, then determine production SKU/instance count from non-production load tests. Record region, budget, availability, RPO/RTO, backup retention, and cutover constraints. Keep all execution blocked until the owner separately authorizes implementation.",
+      "dependencies": [
+        "001-baseline"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "upgrade",
+      "id": "003-java-spring-upgrade",
+      "description": "Upgrade the application to Java 25 LTS and compatible supported Spring versions.",
+      "reason": "The AppCAT assessment identifies Java 8, Spring Boot 2.7.18, and the managed Spring Framework 5.x line as unsupported.",
+      "requirements": "Only after implementation approval, upgrade to Java 25 LTS and a compatible supported Spring Boot/Spring Framework version. Java 27 is a newer non-LTS release and is not the selected production default; verify App Service runtime and framework support again before starting. Address Jakarta namespace changes and incompatible dependencies, update the Oracle JDBC driver if needed during the transition, and preserve application contracts. Run baseline scenarios after each migration stage.",
+      "dependencies": [
+        "001-baseline",
+        "002-migration-design"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "security",
+      "id": "004-security-remediation",
+      "description": "Verify and remediate confirmed dependency and application security findings.",
+      "reason": "The assessment reports Commons IO 2.11.0 with CVE-2024-47554 and flags upload, logging, and Spring Security concerns that require source-level verification.",
+      "requirements": "After implementation approval, verify the resolved Commons IO dependency and update to a version that addresses CVE-2024-47554 and is compatible with the approved Spring stack. Review upload type/size/count limits, security-sensitive logging, and obsolete Spring Security APIs against source behavior. Avoid logging credentials or sensitive photo content. Rerun dependency scanning and document remaining findings and dispositions.",
+      "dependencies": [
+        "003-java-spring-upgrade"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "migration",
+      "id": "005-oracle-to-postgresql",
+      "description": "Migrate application persistence and data from Oracle to Azure Database for PostgreSQL.",
+      "reason": "PostgreSQL migration is confirmed as part of the future modernization scope; static readiness evidence is incomplete and is not a substitute for implementation or data validation.",
+      "requirements": "After implementation approval and completion of reviewed schema mapping, convert the schema, native queries, Oracle-specific functions, JDBC configuration, and data types to PostgreSQL. Build repeatable migration and reconciliation steps for photo metadata and image BLOBs; validate query semantics and representative production-shaped data. Rehearse migration and rollback in an isolated environment. Keep Oracle as the source of truth until migration reconciliation passes and a separate production cutover is approved. Do not execute any conversion or data movement in the current planning phase.",
+      "dependencies": [
+        "002-migration-design",
+        "003-java-spring-upgrade",
+        "004-security-remediation"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "cloudReadiness",
+      "id": "006-app-service-readiness",
+      "description": "Prepare and validate the approved App Service and PostgreSQL deployment configuration.",
+      "reason": "The confirmed workload is modest, but sizing and operational configuration must be demonstrated rather than inferred from request count.",
+      "requirements": "After implementation approval, deploy only to an isolated non-production environment initially. Configure App Service for Linux/Java SE, private connectivity to PostgreSQL, TLS, managed identity/Entra authentication where supported, Key Vault references where secrets are necessary, health checks, Application Insights/Log Analytics, alerts, backups, and point-in-time recovery. Start testing from a small App Service Standard and PostgreSQL Burstable baseline, measure response-time percentiles, CPU, memory, connection use, storage, and throttling at the stated workload plus representative bursts, and right-size. Decide multi-instance/zone-redundant HA and retention only after RPO/RTO, availability, region, and budget are agreed. Do not provision production resources or move production data.",
+      "dependencies": [
+        "002-migration-design",
+        "003-java-spring-upgrade",
+        "004-security-remediation",
+        "005-oracle-to-postgresql"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "integrationTest",
+      "id": "007-acceptance-and-cutover-gate",
+      "description": "Validate end-to-end behavior and require separate authorization before production rollout.",
+      "reason": "Static analysis and low expected request volume cannot establish functional, data, capacity, or live-cloud readiness.",
+      "requirements": "After implementation approval, run upload/validation, gallery, detail/navigation, deletion, and persistence scenarios against the target stack. Verify dependency scan results, PostgreSQL query behavior, photo metadata/BLOB reconciliation, performance under the agreed workload and bursts, security, backups/restore, and rollback. Record test evidence and limitations. Production provisioning, production data migration, and traffic cutover each require explicit owner approval; none is part of the current planning work.",
+      "dependencies": [
+        "001-baseline",
+        "003-java-spring-upgrade",
+        "004-security-remediation",
+        "005-oracle-to-postgresql",
+        "006-app-service-readiness"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan-cloud",
+    "projectName": "photo-album",
+    "language": "java",
+    "createdAt": "2026-12-15T11:51:00Z",
+    "version": "1.1"
+  }
+}
