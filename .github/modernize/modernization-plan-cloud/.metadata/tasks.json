@@ -1,0 +1,61 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Tasks template for the modernization-plan-cloud plan.",
+  "tasks": [
+    {
+      "type": "upgrade",
+      "id": "001-upgrade-java25-springboot4",
+      "description": "Upgrade the application to supported Java and Spring versions for cloud readiness.",
+      "reason": "The completed AppCAT cloud-readiness report identifies Java 8, Spring Boot 2.7, and its managed Spring Framework version as unsupported across the assessed Azure hosting targets.",
+      "requirements": "Upgrade Java 8 and Spring Boot 2.7.18 to Java 25 and Spring Boot 4.x with its compatible Spring Framework 7.x baseline. Address the reported Java end-of-support, latest-LTS, Spring Boot end-of-support, and Spring Framework end-of-support findings. Preserve existing photo-gallery behavior, Oracle database compatibility, and documented application contracts. Do not select or deploy an Azure hosting target.",
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "setupBaseline",
+      "id": "000-setupBaseline",
+      "description": "Capture current application behavior and test strategy before the framework upgrade.",
+      "reason": "A frozen baseline is needed to verify that the runtime and framework changes preserve existing behavior.",
+      "requirements": "Snapshot the project's main source directory (src/) and record test cases for the documented photo upload, gallery, detail, and deletion flows. Record a mock-based strategy for external dependencies; do not provision Azure resources.",
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "security",
+      "id": "002-security-cve-remediation",
+      "description": "Verify and remediate dependency vulnerabilities and security findings reported for the application.",
+      "reason": "The assessment reports a Commons IO CVE and code-level security concerns that should be verified before an upgraded release is accepted.",
+      "requirements": "Scan Java dependencies for known CVEs and remediate verified findings, including the reported CVE-2024-47554 affecting Commons IO 2.11.0. Review the assessment's upload validation, upload-count limit, security logging, and obsolete Spring Security API findings; confirm applicability against source before changing behavior. Rerun the dependency scan and document any remaining findings and rationale.",
+      "dependencies": [
+        "001-upgrade-java25-springboot4"
+      ],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "integrationTest",
+      "id": "002-integrationTest",
+      "description": "Build integration tests for migrated Azure services and run post-migration verification",
+      "reason": "Mock-based integration verification will check the application's externally visible behavior after the upgrade without requiring cloud resources.",
+      "requirements": "Run the frozen baseline scenarios with mocked external dependencies after the Java/Spring upgrade and verified security remediation. Verify upload validation, gallery listing, photo detail/navigation, deletion, and database-facing behavior without claiming Oracle-provider behavior from mocks.",
+      "dependencies": [
+        "000-setupBaseline",
+        "001-upgrade-java25-springboot4",
+        "002-security-cve-remediation"
+      ]
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan-cloud",
+    "projectName": "photo-album",
+    "language": "java",
+    "createdAt": "2026-12-15T10:45:00Z",
+    "version": "1.0"
+  }
+}
