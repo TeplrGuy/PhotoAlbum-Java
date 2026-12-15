@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Tasks for the Photo Album Java 25 alignment and dependency security plan.",
+  "tasks": [
+    {
+      "type": "upgrade",
+      "id": "001-upgrade-java-25",
+      "description": "Verify and retain the Photo Album application's Java 25 target.",
+      "reason": "Java 25 is requested and is already configured in Maven and Docker, but the README and saved assessment still report Java 8 and Spring Boot 2.7.",
+      "requirements": "Verify that the current Maven build and Docker build/runtime use Java 25, align outdated user-facing runtime documentation with current project configuration, and verify the build and unit tests on Java 25. Preserve application behavior and the current Spring Boot and Oracle configuration. Do not expand this Java-only task into a Spring framework upgrade or Azure deployment. Treat the older AppCAT findings as stale unless independently confirmed against the current project.",
+      "successCriteria": {
+        "passBuild": "Maven and Docker configuration consistently target Java 25 and the project builds successfully.",
+        "passUnitTests": "Unit tests pass on Java 25 and runtime documentation reflects the current configuration."
+      }
+    },
+    {
+      "type": "security",
+      "id": "002-security-dependency-cves",
+      "description": "Scan current project dependencies for known CVEs and remediate confirmed findings.",
+      "reason": "A current dependency security review is required before considering the modernization plan complete.",
+      "requirements": "Scan the current Maven dependency graph for known vulnerabilities. Upgrade confirmed vulnerable dependencies to patched versions, document breaking-change risks for any major-version upgrades, and rerun the security scan. Verify the build and unit tests after remediation.",
+      "dependencies": [
+        "001-upgrade-java-25"
+      ],
+      "successCriteria": {
+        "passBuild": "The project builds successfully after dependency remediation.",
+        "passUnitTests": "Unit tests pass after dependency remediation."
+      }
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan-live",
+    "projectName": "Photo Album",
+    "language": "java",
+    "createdAt": "2026-12-15T16:53:28Z",
+    "version": "1.0"
+  }
+}
