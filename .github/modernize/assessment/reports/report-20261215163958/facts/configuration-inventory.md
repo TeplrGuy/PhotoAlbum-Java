@@ -38,19 +38,25 @@ Configuration comes from Maven, Spring property files, Docker Compose, container
 | photoalbum-java-app | `spring.datasource.url` | Environment placeholder with Oracle Compose fallback | default, docker | Spring properties / Compose |
 | photoalbum-java-app | `spring.datasource.username` | Environment placeholder with `photoalbum` fallback | default, docker | Spring properties / Compose |
 | photoalbum-java-app | `spring.datasource.password` | Required `${SPRING_DATASOURCE_PASSWORD}` | default, docker | Environment variable |
-| photoalbum-java-app | `spring.datasource.driver-class-name` | `oracle.jdbc.OracleDriver` | default, docker | Spring properties |
+| photoalbum-java-app | `spring.datasource.url` | `jdbc:h2:mem:testdb` | test | `application-test.properties` |
+| photoalbum-java-app | `spring.datasource.username` | `sa` | test | `application-test.properties` |
+| photoalbum-java-app | `spring.datasource.password` | Empty test value | test | `application-test.properties` |
+| photoalbum-java-app | `spring.datasource.driver-class-name` | `oracle.jdbc.OracleDriver`; H2 driver in tests | default, docker, test | Spring properties |
 | photoalbum-java-app | `spring.jpa.database-platform` | Oracle dialect; H2 dialect in tests | default, docker, test | Spring properties |
 | photoalbum-java-app | `spring.jpa.hibernate.ddl-auto` | `create`; `create-drop` in tests | default, docker, test | Spring properties |
 | photoalbum-java-app | `spring.jpa.show-sql` | `true`; `false` in tests | default, docker, test | Spring properties |
+| photoalbum-java-app | `spring.jpa.properties.hibernate.format_sql` | `true` | default, docker | Spring properties |
 | photoalbum-java-app | `spring.servlet.multipart.max-file-size` | `10MB` | default, docker | Spring properties |
 | photoalbum-java-app | `spring.servlet.multipart.max-request-size` | `50MB` | default, docker | Spring properties |
 | photoalbum-java-app | `app.file-upload.max-file-size-bytes` | `10485760` | default, docker, test | Spring properties |
 | photoalbum-java-app | `app.file-upload.allowed-mime-types` | JPEG, PNG, GIF, WebP | default, docker, test | Spring properties |
 | photoalbum-java-app | `app.file-upload.max-files-per-upload` | `10` | default, docker, test | Spring properties; explicit controller enforcement was not identified |
+| photoalbum-java-app | `app.file-upload.upload-path` | `target/test-uploads` | test | `application-test.properties`; no active consumer identified |
 | photoalbum-java-app | `app.admin.username` | Environment value; Compose defaults to `admin` | docker | Compose environment |
 | photoalbum-java-app | `app.admin.password` | Required environment value | docker | Compose environment |
 | photoalbum-java-app | `logging.level.com.photoalbum` | `DEBUG` (default/test), `INFO` (docker) | default, docker, test | Spring properties |
 | photoalbum-java-app | `logging.level.org.springframework.web` | `DEBUG` (default), `WARN` (docker) | default, docker | Spring properties |
+| photoalbum-java-app | `logging.level.org.hibernate.SQL` | `DEBUG` | docker | `application-docker.properties` |
 
 ## Startup Parameters & Resource Requirements
 

@@ -3,7 +3,7 @@
   "analysis_method": "LLM",
   "status": "success",
   "result": {
-    "finding": "Assessed 12 CWE rules in Injection Attacks: 1 FOUND, 11 NOT_FOUND",
+    "finding": "Assessed 12 CWE rules in Injection Attacks: 0 FOUND, 12 NOT_FOUND",
     "confidence": "high",
     "evidence": [
       "Scanned Java source, repository queries, and Thymeleaf templates for command, SQL, XML, deserialization, and web output injection patterns."
@@ -38,18 +38,14 @@
       {
         "id": "CWE-79",
         "name": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
-        "status": "FOUND",
+        "status": "NOT_FOUND",
         "category": "Injection Attacks",
         "severity": "optional",
         "storyPoint": 8,
         "description": "The product does not neutralize or incorrectly neutralizes user-controllable input before it is placed in output that is used as a web page that is served to other users.",
         "evidence": {
-          "files": [
-            "src/main/resources/static/js/upload.js:181-189",
-            "src/main/resources/static/js/upload.js:215-218",
-            "src/main/java/com/photoalbum/controller/HomeController.java:77-88"
-          ],
-          "explanation": "The upload response contains the user-controlled original filename (HomeController.java:77, 87). upload.js interpolates successful filenames directly into an HTML string inserted with insertAdjacentHTML (lines 181-189), and error filenames/messages into innerHTML (lines 215-218), without HTML escaping. A crafted filename can therefore inject markup or script into the uploading user's page."
+          "files": [],
+          "explanation": ""
         }
       },
       {

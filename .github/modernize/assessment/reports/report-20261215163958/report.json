@@ -583,6 +583,22 @@
         "explanation": "PhotoServiceImpl.uploadPhoto accepts the client-supplied MultipartFile content type when it matches the image MIME allowlist (PhotoServiceImpl.java:88), but does not verify the uploaded bytes against that declared type before storing them. PhotoFileController.servePhoto later serves the stored bytes using the persisted MIME type (PhotoFileController.java:76). An upload containing non-image or active content can therefore be accepted when labeled as an allowed image type and subsequently returned as that content type."
       },
       "storyPoint": 8
+    },
+    {
+      "id": "CWE-79",
+      "title": "Improper Neutralization of Input During Web Page Generation ('Cross-site Scripting')",
+      "category": "Injection Attacks",
+      "severity": "optional",
+      "description": "The product does not neutralize or incorrectly neutralizes user-controllable input before it is placed in output that is used as a web page that is served to other users.",
+      "evidence": {
+        "files": [
+          "src/main/resources/static/js/upload.js:181-189",
+          "src/main/resources/static/js/upload.js:215-218",
+          "src/main/java/com/photoalbum/controller/HomeController.java:77-88"
+        ],
+        "explanation": "The upload response contains the user-controlled original filename (HomeController.java:77, 87). upload.js interpolates successful filenames directly into an HTML string inserted with insertAdjacentHTML (lines 181-189), and error filenames/messages into innerHTML (lines 215-218), without HTML escaping. A crafted filename can therefore inject markup or script into the uploading user's page."
+      },
+      "storyPoint": 8
     }
   ]
 }
