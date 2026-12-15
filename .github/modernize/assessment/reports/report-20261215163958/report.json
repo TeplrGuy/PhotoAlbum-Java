@@ -567,5 +567,22 @@
         "os=linux"
       ]
     }
-  }
+  },
+  "security": [
+    {
+      "id": "CWE-434",
+      "title": "Unrestricted Upload of File with Dangerous Type",
+      "category": "File & Path Security",
+      "severity": "mandatory",
+      "description": "The product allows the upload or transfer of dangerous file types that are automatically processed within its environment.",
+      "evidence": {
+        "files": [
+          "src/main/java/com/photoalbum/service/impl/PhotoServiceImpl.java:88",
+          "src/main/java/com/photoalbum/controller/PhotoFileController.java:76"
+        ],
+        "explanation": "PhotoServiceImpl.uploadPhoto accepts the client-supplied MultipartFile content type when it matches the image MIME allowlist (PhotoServiceImpl.java:88), but does not verify the uploaded bytes against that declared type before storing them. PhotoFileController.servePhoto later serves the stored bytes using the persisted MIME type (PhotoFileController.java:76). An upload containing non-image or active content can therefore be accepted when labeled as an allowed image type and subsequently returned as that content type."
+      },
+      "storyPoint": 8
+    }
+  ]
 }
