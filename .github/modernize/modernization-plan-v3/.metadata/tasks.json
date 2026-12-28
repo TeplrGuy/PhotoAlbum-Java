@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Tasks for the Photo Album Java Azure readiness plan.",
+  "tasks": [
+    {
+      "type": "setupBaseline",
+      "id": "001-setupBaseline",
+      "description": "Capture the current application behavior and test baseline before any approved modernization changes",
+      "reason": "A frozen baseline makes later behavior comparisons possible without assuming a migration target.",
+      "requirements": "Snapshot the main Java source directory at src/main/java. Record test cases for the existing photo upload, gallery, detail, navigation, and deletion workflows, and freeze the real/mock strategy for each external dependency used by the tests. Use the existing H2 test profile for database behavior and mocks for any other external services; do not claim Azure-service validation.",
+      "dependencies": [],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    },
+    {
+      "type": "integrationTest",
+      "id": "002-integrationTest",
+      "description": "Build integration tests for migrated Azure services and run post-migration verification",
+      "reason": "Mock-mode verification can establish application behavior without requiring provisioned Azure resources.",
+      "requirements": "Use the frozen baseline and mock mode to verify the existing photo workflows with the existing H2 test profile and mocks where needed. No Azure service migration is specified in this plan, so the tests must not claim Azure compatibility or live-service integration. Revisit this task if a target Azure service is approved.",
+      "dependencies": [
+        "001-setupBaseline"
+      ]
+    },
+    {
+      "type": "security",
+      "id": "003-security-cve-remediation",
+      "description": "Scan and remediate known vulnerabilities in the Java project's dependencies",
+      "reason": "Identify dependency vulnerabilities before a future deployment is authorized.",
+      "requirements": "Scan direct and transitive Maven dependencies with a Java-compatible vulnerability scanner, upgrade vulnerable dependencies to patched versions, document any necessary major-version risk, and verify the build and unit tests. Report the scanner, scope, findings, and any unsupported or incomplete coverage.",
+      "dependencies": [],
+      "successCriteria": {
+        "passBuild": "true",
+        "passUnitTests": "true"
+      }
+    }
+  ],
+  "metadata": {
+    "planName": "modernization-plan-v3",
+    "projectName": "Photo Album Java",
+    "language": "java",
+    "createdAt": "2026-12-28T15:30:53Z",
+    "version": "1.0"
+  }
+}
