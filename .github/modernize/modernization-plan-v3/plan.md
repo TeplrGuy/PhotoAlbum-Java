@@ -26,7 +26,8 @@ The proposed preparation and verification work will:
 
 - Record existing application behavior and its external-dependency test
   strategy before any later approved changes.
-- Exercise the existing application workflows using mocked dependencies,
+- Exercise the existing application workflows with the H2 test profile and
+  mocks for external dependencies,
   without claiming Azure-service compatibility.
 - Scan and remediate dependency vulnerabilities, then verify the build and
   unit tests.
@@ -39,7 +40,7 @@ approves a change.
 
 | App | Original service | Azure target | Auth | Comments |
 |-----|------------------|--------------|------|----------|
-| PhotoAlbum | Spring Boot / Oracle XE | Not selected | Not selected | No migration target specified |
+| PhotoAlbum | Spring Boot/Oracle | TBD | TBD | Scope TBD |
 
 ## Open Questions & Questionnaire
 
@@ -96,8 +97,8 @@ Java toolchain; do not include credentials or connection strings.
 
 ## Acceptance Criteria
 
-- The baseline records the current source scope and a real/mock decision for
-  each external dependency used by its tests.
+- The baseline records the current source scope and the H2/mock decision for
+  each dependency used by its tests.
 - Mock-mode integration verification exercises the existing photo workflows
   and reports exact test results; it makes no claim about a live Azure target.
 - Dependency scan scope and findings are documented, and the project builds
