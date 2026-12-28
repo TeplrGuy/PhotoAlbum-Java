@@ -26,9 +26,9 @@ The proposed preparation and verification work will:
 
 - Record existing application behavior and its external-dependency test
   strategy before any later approved changes.
-- Exercise the existing application workflows with the H2 test profile and
-  mocks for external dependencies,
-  without claiming Azure-service compatibility.
+- Exercise the existing application workflows with the H2 test profile for
+  database verification and mocks for other external dependencies; do not
+  claim Azure-service compatibility.
 - Scan and remediate dependency vulnerabilities, then verify the build and
   unit tests.
 
